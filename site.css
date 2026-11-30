@@ -61,12 +61,18 @@ a:hover { text-decoration-color: var(--paint); }
 .board .cell { position: absolute; width: var(--c); height: var(--c); background: var(--floor); overflow: hidden; }
 .board .dot { position: absolute; left: 50%; top: 50%; width: 15%; height: 15%; border-radius: 50%; background: var(--floor-dot); transform: translate(-50%, -50%); }
 .board .cell.up .dot { top: calc(50% + var(--c) * 0.13); }
+/* Paint: a raised glossy jelly (see shape() in board.js). It lands in place under the ball. */
+.board .cell { --face: color-mix(in srgb, var(--paint) 80%, var(--paint-hi)); }
 .board .paint {
-  position: absolute; inset: 0; background: var(--paint);
-  transform: scale(0.3); opacity: 0; border-radius: 50%;
-  transition: transform 200ms cubic-bezier(.34,1.8,.64,1), opacity 120ms, border-radius 200ms;
+  position: absolute; inset: 0; overflow: hidden; opacity: 0;
+  background: color-mix(in srgb, var(--face) 78%, #000);
+  transition: opacity 70ms ease-out;
 }
-.board .cell.painted .paint { transform: scale(1); opacity: 1; border-radius: 0; }
+.board .cell.painted .paint { opacity: 1; }
+.board .paint i { position: absolute; display: block; }
+.board .paint .face { left: 0; top: 0; background: var(--face); }
+.board .paint .rim { background: color-mix(in srgb, var(--paint-hi) 55%, #fff); opacity: 0.75; }
+.board .paint .side { background: color-mix(in srgb, var(--paint-hi) 70%, #fff); opacity: 0.45; }
 .board .lip { position: absolute; left: 0; right: 0; top: 0; height: calc(var(--c) * 0.26); background: var(--wall-side); }
 .board .lip::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 35%; background: var(--ink); opacity: 0.12; }
 .board .lip-shadow { position: absolute; left: 0; right: 0; top: calc(var(--c) * 0.26); height: calc(var(--c) * 0.11); background: var(--ink); opacity: 0.16; }
@@ -77,7 +83,7 @@ a:hover { text-decoration-color: var(--paint); }
   position: absolute; width: var(--r); height: var(--r);
   background: radial-gradient(circle var(--r) at var(--at), transparent calc(100% - 0.5px), var(--floor) 100%);
 }
-.board .fillet.wet { background: radial-gradient(circle var(--r) at var(--at), transparent calc(100% - 0.5px), var(--paint) 100%); }
+.board .fillet.wet { background: radial-gradient(circle var(--r) at var(--at), transparent calc(100% - 0.5px), color-mix(in srgb, var(--paint) 80%, var(--paint-hi)) 100%); }
 
 .board .ball {
   position: absolute; left: 0; top: 0; width: var(--c); height: var(--c);

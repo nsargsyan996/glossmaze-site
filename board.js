@@ -39,13 +39,15 @@
         el.style.left = (m + x * c) + 'px';
         el.style.top = (m + y * c) + 'px';
         el.style.borderRadius = [up && lf, up && rt, down && rt, down && lf].map(function (b) { return b ? r + 'px' : '0'; }).join(' ');
-        var html = '<span class="dot"></span><span class="paint"></span>';
+        var html = '<span class="dot"></span>';
         if (lf) html += '<span class="ao-l"></span>';
         if (rt) html += '<span class="ao-r"></span>';
         if (up) {
           var tl = !lf && isFloor(x - 1, y - 1) ? r : 0, tr = !rt && isFloor(x + 1, y - 1) ? r : 0;
           html += '<span class="lip-shadow"></span><span class="lip" style="border-radius:' + tl + 'px ' + tr + 'px 0 0"></span>';
         }
+        // Paint goes last so it covers the channel's wall strips and shading (same as the game).
+        html += '<span class="paint"><i class="face"></i><i class="rim"></i><i class="side"></i></span>';
         el.innerHTML = html;
         board.appendChild(el);
         cells[i] = el;
@@ -86,12 +88,39 @@
       ball.style.transform = 'translate(' + (m + (p % L.w) * c) + 'px,' + (m + Math.floor(p / L.w) * c) + 'px)';
     }
 
+    function wetAt(x, y) { return isFloor(x, y) && painted[y * L.w + x]; }
+
+    // Paint is a raised glossy jelly, like the game (src/components/Board.tsx): painted tiles join into one shape,
+    // and where the paint ends it gets a rounded corner, a light rim on top and left and a darker band at the
+    // bottom and right. Tiles of a roll are joined from the start, while they are still invisible, so the trail
+    // behind the ball is one strip.
+    function shape(i) {
+      var el = cells[i];
+      if (!el) return;
+      var x = i % L.w, y = Math.floor(i / L.w);
+      var u = wetAt(x, y - 1), d = wetAt(x, y + 1), l = wetAt(x - 1, y), rt = wetAt(x + 1, y);
+      var pr = Math.round(c * 0.3), rim = Math.max(2, Math.round(c * 0.13)), shade = Math.max(2, Math.round(c * 0.17));
+      var side = Math.max(1, Math.round(c * 0.07)), lift = Math.max(1, Math.round(c * 0.05)), ins = c * 0.16;
+      var round = function (a, b) { return !a && !b ? pr : 0; };
+      var tl = round(u, l), tr = round(u, rt), br = round(d, rt), bl = round(d, l);
+      var p = el.querySelector('.paint'), face = p.children[0], rimEl = p.children[1], sideEl = p.children[2];
+      p.style.borderRadius = tl + 'px ' + tr + 'px ' + br + 'px ' + bl + 'px';
+      face.style.cssText = 'right:' + (rt ? 0 : side) + 'px;bottom:' + (d ? 0 : shade) + 'px;border-radius:' +
+        tl + 'px ' + tr + 'px ' + br * 0.8 + 'px ' + bl * 0.8 + 'px';
+      rimEl.style.cssText = u ? 'display:none' : 'top:' + lift + 'px;height:' + rim + 'px;left:' + (l ? 0 : ins) + 'px;right:' +
+        (rt ? 0 : ins) + 'px;border-radius:' + [l ? 0 : rim, rt ? 0 : rim, rt ? 0 : rim, l ? 0 : rim].join('px ') + 'px';
+      sideEl.style.cssText = l ? 'display:none' : 'left:' + lift + 'px;width:' + (side + 1) + 'px;top:' + (u ? 0 : ins) + 'px;bottom:' +
+        ((d ? 0 : ins) + (d ? 0 : shade)) + 'px;border-radius:' + [u ? 0 : side, u ? 0 : side, d ? 0 : side, d ? 0 : side].join('px ') + 'px';
+    }
+
     function paint(i, delay) {
       if (painted[i]) return;
       painted[i] = true; left--;
       var el = cells[i].querySelector('.paint');
       el.style.transitionDelay = delay + 'ms';
       cells[i].classList.add('painted');
+      var x = i % L.w, y = Math.floor(i / L.w);
+      [i, i - L.w, i + L.w, x > 0 ? i - 1 : -1, x < L.w - 1 ? i + 1 : -1].forEach(function (k) { if (k >= 0) shape(k); });
     }
 
     function refreshFillets() {
@@ -110,6 +139,7 @@
         cells[k].classList.remove('painted');
         cells[k].querySelector('.paint').style.transitionDelay = '0ms';
       });
+      Object.keys(cells).forEach(function (k) { shape(+k); });
       paint(pos, 0);
       refreshFillets();
       place(pos, 0);
